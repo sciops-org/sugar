@@ -187,3 +187,29 @@ def test_cmd_kill(
     captured = capsys.readouterr()
     for term in 'docker compose kill service1-1 service1-2'.split(' '):
         assert term in captured.out
+
+
+def test_execute_hooks_removes_temp_file_on_failure(
+    sugar_ext: SugarCompose, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The hook temp file is closed and removed even if the hook fails."""
+    paths: list[str] = []
+
+    def fail(path: str, **kwargs: object) -> None:
+        paths.append(path)
+        raise RuntimeError('hook failed')
+
+    monkeypatch.setattr(
+        'sugar.extensions.base.sh.xonsh', fail, raising=False
+    )
+    sugar_ext.hooks = {
+        'pre-run': [
+            {'name': 'h', 'targets': {'compose': ['build']}, 'run': 'echo'}
+        ]
+    }
+
+    with pytest.raises(RuntimeError):
+        sugar_ext._execute_hooks('pre-run', 'compose', 'build')
+
+    assert paths
+    assert not Path(paths[0]).exists()

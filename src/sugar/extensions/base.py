@@ -249,25 +249,32 @@ class SugarBase(ABC):
             '_env': os.environ,
         }
 
-        _, filepath = tempfile.mkstemp(suffix='sugar', text=True)
+        if not hooks:
+            return
 
-        for hook in hooks:
-            targets = hook.get('targets', {})
-            target_ext = targets.get(extension, [])
-            hook_name = hook.get('name', '')
+        fd, filepath = tempfile.mkstemp(suffix='sugar', text=True)
+        os.close(fd)
 
-            if not target_ext or action not in target_ext:
-                continue
+        try:
+            for hook in hooks:
+                targets = hook.get('targets', {})
+                target_ext = targets.get(extension, [])
+                hook_name = hook.get('name', '')
 
-            SugarLogs.print_info(f'Running {hook_type} hook: {hook_name} ...')
-            cmd = hook.get('run', '').strip()
+                if not target_ext or action not in target_ext:
+                    continue
 
-            with open(filepath, 'w') as f:
-                f.write(cmd)
+                SugarLogs.print_info(
+                    f'Running {hook_type} hook: {hook_name} ...'
+                )
+                cmd = hook.get('run', '').strip()
 
-            sh.xonsh(filepath, **sh_extras)
+                with open(filepath, 'w') as f:
+                    f.write(cmd)
 
-        os.remove(filepath)
+                sh.xonsh(filepath, **sh_extras)
+        finally:
+            os.remove(filepath)
 
     # set default profile main
     def _load_root_services(self) -> None:
