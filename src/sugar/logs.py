@@ -43,7 +43,7 @@ class SugarLogs:
         message_type: SugarError = SugarError.SH_ERROR_RETURN_CODE,
     ) -> None:
         """Print error message and exit with given error code."""
-        print(Fore.RED, f'[EE] {message}', Fore.RESET)
+        print(Fore.RED, f'[EE] {message}', Fore.RESET, flush=True)
         os._exit(message_type.value)
 
     @staticmethod
